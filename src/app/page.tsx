@@ -1,9 +1,18 @@
-import {
-  agentOverviews,
-  tokenTrend,
-  tokenUsageToday,
-  type AgentStatus
-} from "@/data/mockDashboard";
+﻿"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { filterAgents, getDashboardData, type AgentFilters } from "@/data/adapter";
+import type { AgentStatus } from "@/data/types";
+
+const dashboardData = getDashboardData();
+
+const statusOptions: Array<{ label: string; value: AgentStatus | "all" }> = [
+  { label: "All", value: "all" },
+  { label: "Online", value: "online" },
+  { label: "Busy", value: "busy" },
+  { label: "Offline", value: "offline" }
+];
 
 const statusStyle: Record<AgentStatus, string> = {
   online: "bg-success/20 text-success border-success/40",
@@ -13,76 +22,153 @@ const statusStyle: Record<AgentStatus, string> = {
 
 const numberFmt = new Intl.NumberFormat("en-US");
 
-function maxTrendValue() {
-  return Math.max(...tokenTrend.map((item) => item.totalTokens));
-}
-
 export default function DashboardPage() {
-  const trendMax = maxTrendValue();
+  const [filters, setFilters] = useState<AgentFilters>({ status: "all", group: "all", query: "" });
+  const [lastRefreshedAt, setLastRefreshedAt] = useState(new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setLastRefreshedAt(new Date());
+    }, 30_000);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  const filteredAgents = useMemo(() => filterAgents(dashboardData.agents, filters), [filters]);
+  const trendMax = useMemo(
+    () => Math.max(...dashboardData.globalTrend.map((item) => item.totalTokens)),
+    []
+  );
 
   return (
     <main className="dashboard-bg min-h-screen p-6 md:p-10">
-      <section className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+      <section className="mx-auto flex w-full max-w-7xl flex-col gap-6">
         <header className="card">
-          <h1 className="text-3xl font-semibold tracking-tight text-white">智能体监控面板 (MVP)</h1>
-          <p className="mt-2 text-sm text-slate-300">
-            第一版展示多智能体运行状态与 Token 使用情况。当前为静态 mock 数据，已按后续接 API 的结构拆分。
-          </p>
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h1 className="text-3xl font-semibold tracking-tight text-white">Agent Monitor Console V2</h1>
+              <p className="mt-2 text-sm text-slate-300">
+                Operational dashboard with status visibility, filtering, and quick drill-down.
+              </p>
+            </div>
+            <div className="text-right text-xs text-slate-400">
+              <p>Auto-refresh: every 30s (UI timestamp)</p>
+              <p>Last refreshed: {lastRefreshedAt.toLocaleTimeString("en-US", { hour12: false })}</p>
+            </div>
+          </div>
         </header>
 
-        <section>
-          <h2 className="mb-3 text-lg font-medium text-slate-100">Agent 概览</h2>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {agentOverviews.map((agent) => (
-              <article key={agent.id} className="card">
-                <div className="flex items-start justify-between">
-                  <h3 className="text-base font-semibold text-white">{agent.name}</h3>
+        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <article className="card">
+            <p className="text-sm text-slate-400">Online Agents</p>
+            <p className="mt-2 text-3xl font-semibold text-success">{dashboardData.summary.online}</p>
+          </article>
+          <article className="card">
+            <p className="text-sm text-slate-400">Busy Agents</p>
+            <p className="mt-2 text-3xl font-semibold text-warning">{dashboardData.summary.busy}</p>
+          </article>
+          <article className="card">
+            <p className="text-sm text-slate-400">Offline Agents</p>
+            <p className="mt-2 text-3xl font-semibold text-danger">{dashboardData.summary.offline}</p>
+          </article>
+          <article className="card">
+            <p className="text-sm text-slate-400">Total Tokens Today</p>
+            <p className="mt-2 text-3xl font-semibold text-white">{numberFmt.format(dashboardData.summary.totalTokens)}</p>
+          </article>
+        </section>
+
+        <section className="card space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {statusOptions.map((option) => {
+              const active = filters.status === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setFilters((prev) => ({ ...prev, status: option.value }))}
+                  className={`rounded-full border px-3 py-1.5 text-xs transition ${
+                    active
+                      ? "border-accent bg-accent/20 text-teal-100"
+                      : "border-border bg-slate-900/70 text-slate-300 hover:border-slate-500"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+
+            <select
+              className="rounded-lg border border-border bg-slate-900 px-3 py-1.5 text-xs text-slate-200"
+              value={filters.group}
+              onChange={(event) => setFilters((prev) => ({ ...prev, group: event.target.value }))}
+            >
+              <option value="all">All Groups</option>
+              {dashboardData.groups.map((group) => (
+                <option key={group} value={group}>
+                  {group}
+                </option>
+              ))}
+            </select>
+
+            <input
+              className="min-w-52 flex-1 rounded-lg border border-border bg-slate-900 px-3 py-1.5 text-xs text-slate-200 placeholder:text-slate-500"
+              placeholder="Search by id or name"
+              value={filters.query}
+              onChange={(event) => setFilters((prev) => ({ ...prev, query: event.target.value }))}
+            />
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {filteredAgents.map((agent) => (
+              <article key={agent.id} className="rounded-xl border border-border bg-slate-900/50 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-base font-semibold text-white">{agent.name}</h3>
+                    <p className="text-xs text-slate-400">
+                      {agent.id} · {agent.group}
+                    </p>
+                  </div>
                   <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${statusStyle[agent.status]}`}>
                     {agent.status}
                   </span>
                 </div>
-                <p className="mt-4 text-sm text-slate-400">最近活跃：{agent.lastActive}</p>
+
+                <div className="mt-4 space-y-1 text-sm text-slate-300">
+                  <p>Last Active: {agent.lastActiveLabel}</p>
+                  <p>Today Tokens: {numberFmt.format(agent.tokensToday)}</p>
+                </div>
+
+                <Link
+                  href={`/agents/${agent.id}`}
+                  className="mt-4 inline-flex rounded-lg border border-accent/40 bg-accent/10 px-3 py-1.5 text-xs font-medium text-teal-100 hover:bg-accent/20"
+                >
+                  View Details
+                </Link>
               </article>
             ))}
           </div>
+
+          {filteredAgents.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-border p-5 text-sm text-slate-400">No agents match current filters.</p>
+          ) : null}
         </section>
 
-        <section>
-          <h2 className="mb-3 text-lg font-medium text-slate-100">Token 使用量（今日）</h2>
-          <div className="grid gap-4 md:grid-cols-3">
-            <article className="card">
-              <p className="text-sm text-slate-400">输入 Tokens</p>
-              <p className="mt-2 text-3xl font-semibold text-teal-300">{numberFmt.format(tokenUsageToday.input)}</p>
-            </article>
-            <article className="card">
-              <p className="text-sm text-slate-400">输出 Tokens</p>
-              <p className="mt-2 text-3xl font-semibold text-sky-300">{numberFmt.format(tokenUsageToday.output)}</p>
-            </article>
-            <article className="card">
-              <p className="text-sm text-slate-400">总量 Tokens</p>
-              <p className="mt-2 text-3xl font-semibold text-white">{numberFmt.format(tokenUsageToday.total)}</p>
-            </article>
-          </div>
-        </section>
-
-        <section>
-          <h2 className="mb-3 text-lg font-medium text-slate-100">趋势（最近 6 小时）</h2>
-          <article className="card">
-            <ul className="space-y-3">
-              {tokenTrend.map((point) => {
-                const width = `${Math.max((point.totalTokens / trendMax) * 100, 6)}%`;
-                return (
-                  <li key={point.hour} className="grid grid-cols-[72px_1fr_90px] items-center gap-3">
-                    <span className="text-sm text-slate-300">{point.hour}</span>
-                    <div className="h-2 rounded-full bg-slate-800">
-                      <div className="h-full rounded-full bg-accent" style={{ width }} />
-                    </div>
-                    <span className="text-right text-sm text-slate-300">{numberFmt.format(point.totalTokens)}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          </article>
+        <section className="card">
+          <h2 className="mb-3 text-lg font-medium text-slate-100">Token Trend (Last 6 Hours)</h2>
+          <ul className="space-y-3">
+            {dashboardData.globalTrend.map((point) => {
+              const width = `${Math.max((point.totalTokens / trendMax) * 100, 6)}%`;
+              return (
+                <li key={point.hour} className="grid grid-cols-[72px_1fr_90px] items-center gap-3">
+                  <span className="text-sm text-slate-300">{point.hour}</span>
+                  <div className="h-2 rounded-full bg-slate-800">
+                    <div className="h-full rounded-full bg-accent" style={{ width }} />
+                  </div>
+                  <span className="text-right text-sm text-slate-300">{numberFmt.format(point.totalTokens)}</span>
+                </li>
+              );
+            })}
+          </ul>
         </section>
       </section>
     </main>
