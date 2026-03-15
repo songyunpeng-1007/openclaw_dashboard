@@ -11,7 +11,7 @@ function sortGroups(groups: string[]) {
   return [...groups].sort((a, b) => a.localeCompare(b));
 }
 
-export function getDashboardData(): DashboardData {
+export function getMockDashboardData(reason = "Real source unavailable."): DashboardData {
   const summary = mockAgents.reduce(
     (acc, agent) => {
       acc[agent.status] += 1;
@@ -30,6 +30,11 @@ export function getDashboardData(): DashboardData {
 
   return {
     generatedAt: new Date().toISOString(),
+    meta: {
+      mode: "fallback-mock",
+      source: "mockSource",
+      reason
+    },
     summary,
     globalTrend: mockGlobalTrend,
     agents: mockAgents,
@@ -52,6 +57,7 @@ export function filterAgents(agents: AgentRecord[], filters: AgentFilters) {
   });
 }
 
-export function getAgentById(agentId: string) {
+export function getMockAgentById(agentId: string) {
   return mockAgents.find((agent) => agent.id === agentId);
 }
+

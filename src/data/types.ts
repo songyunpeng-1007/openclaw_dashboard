@@ -1,6 +1,8 @@
 ﻿export type AgentStatus = "online" | "busy" | "offline";
 
 export type EventSeverity = "info" | "warn" | "error";
+export type DataMode = "real" | "fallback-mock";
+export type DataSourceKind = "real" | "mock";
 
 export interface TrendPoint {
   hour: string;
@@ -19,6 +21,8 @@ export interface AgentRecord {
   name: string;
   group: string;
   status: AgentStatus;
+  source: DataSourceKind;
+  lastActiveAt: string;
   lastActiveLabel: string;
   tokensToday: number;
   trend: TrendPoint[];
@@ -32,10 +36,18 @@ export interface DashboardSummary {
   totalTokens: number;
 }
 
+export interface DashboardMeta {
+  mode: DataMode;
+  source: string;
+  reason?: string;
+}
+
 export interface DashboardData {
   generatedAt: string;
+  meta: DashboardMeta;
   summary: DashboardSummary;
   globalTrend: TrendPoint[];
   agents: AgentRecord[];
   groups: string[];
 }
+

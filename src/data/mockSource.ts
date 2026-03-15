@@ -15,6 +15,8 @@ export const mockAgents: AgentRecord[] = [
     name: "planner-agent",
     group: "Scheduling",
     status: "online",
+    source: "mock",
+    lastActiveAt: "2026-03-15T14:08:00.000Z",
     lastActiveLabel: "2 minutes ago",
     tokensToday: 73120,
     trend: [
@@ -36,6 +38,8 @@ export const mockAgents: AgentRecord[] = [
     name: "crawler-agent",
     group: "Ingestion",
     status: "busy",
+    source: "mock",
+    lastActiveAt: "2026-03-15T14:09:00.000Z",
     lastActiveLabel: "just now",
     tokensToday: 96540,
     trend: [
@@ -57,6 +61,8 @@ export const mockAgents: AgentRecord[] = [
     name: "report-agent",
     group: "Reporting",
     status: "offline",
+    source: "mock",
+    lastActiveAt: "2026-03-15T13:02:00.000Z",
     lastActiveLabel: "1 hour ago",
     tokensToday: 41820,
     trend: [
@@ -78,6 +84,8 @@ export const mockAgents: AgentRecord[] = [
     name: "alert-agent",
     group: "Operations",
     status: "online",
+    source: "mock",
+    lastActiveAt: "2026-03-15T14:00:00.000Z",
     lastActiveLabel: "8 minutes ago",
     tokensToday: 64640,
     trend: [
@@ -95,3 +103,4 @@ export const mockAgents: AgentRecord[] = [
     ]
   }
 ];
+

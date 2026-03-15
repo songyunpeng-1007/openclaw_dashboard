@@ -1,7 +1,7 @@
 ﻿// Legacy compatibility exports for MVP code paths.
-import { getDashboardData } from "@/data/adapter";
+import { getMockDashboardData } from "@/data/adapter";
 
-const dashboard = getDashboardData();
+const dashboard = getMockDashboardData();
 
 export const agentOverviews = dashboard.agents;
 export const tokenTrend = dashboard.globalTrend;
@@ -12,3 +12,4 @@ export const tokenUsageToday = {
 };
 
 export type AgentStatus = (typeof dashboard.agents)[number]["status"];
+
