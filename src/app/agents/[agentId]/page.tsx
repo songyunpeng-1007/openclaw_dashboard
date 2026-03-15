@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import type { AgentStatus, DashboardData, EventSeverity } from "@/data/types";
+import type { ActivitySource, AgentStatus, DashboardData, EventSeverity } from "@/data/types";
+import { TokenTrendLineChart } from "@/components/token-trend-line-chart";
 
 const statusStyle: Record<AgentStatus, string> = {
   online: "bg-success/20 text-success border-success/40",
@@ -15,6 +16,18 @@ const severityStyle: Record<EventSeverity, string> = {
   info: "text-sky-300",
   warn: "text-warning",
   error: "text-danger"
+};
+
+const activitySourceStyle: Record<ActivitySource, string> = {
+  real: "border-success/40 bg-success/20 text-success",
+  inferred: "border-warning/40 bg-warning/20 text-warning",
+  fallback: "border-slate-500/40 bg-slate-600/20 text-slate-300"
+};
+
+const activitySourceLabel: Record<ActivitySource, string> = {
+  real: "Real extracted",
+  inferred: "Inferred",
+  fallback: "Fallback"
 };
 
 const numberFmt = new Intl.NumberFormat("en-US");
@@ -72,14 +85,6 @@ export default function AgentDetailPage() {
     return dashboardData.agents.find((item) => item.id === agentId) ?? null;
   }, [agentId, dashboardData]);
 
-  const trendMax = useMemo(() => {
-    if (!agent || agent.trend.length === 0) {
-      return 1;
-    }
-
-    return Math.max(...agent.trend.map((item) => item.totalTokens), 1);
-  }, [agent]);
-
   return (
     <main className="dashboard-bg min-h-screen p-6 md:p-10">
       <section className="mx-auto flex w-full max-w-5xl flex-col gap-6">
@@ -107,7 +112,7 @@ export default function AgentDetailPage() {
                   <p className="text-xs text-slate-400">Agent Detail</p>
                   <h1 className="text-3xl font-semibold tracking-tight text-white">{agent.name}</h1>
                   <p className="mt-2 text-sm text-slate-400">
-                    {agent.id} · {agent.group}
+                    {agent.id} / {agent.group}
                   </p>
                 </div>
                 <div className="flex flex-col items-end gap-2">
@@ -124,6 +129,18 @@ export default function AgentDetailPage() {
                     {dashboardData.meta.mode === "real" ? "REAL DATA" : "FALLBACK MOCK"}
                   </span>
                 </div>
+              </div>
+
+              <div className="mt-4 rounded-xl border border-border bg-slate-900/50 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs text-slate-400">Current Activity</p>
+                  <span className={`rounded-full border px-2 py-0.5 text-xs ${activitySourceStyle[agent.activitySource]}`}>
+                    {activitySourceLabel[agent.activitySource]}
+                  </span>
+                </div>
+                <p className="mt-2 text-sm text-slate-100">{agent.currentActivity}</p>
+                {agent.lastAction ? <p className="mt-2 text-xs text-slate-400">Last Action: {agent.lastAction}</p> : null}
+                {agent.lastTaskSummary ? <p className="mt-1 text-xs text-slate-400">Task Summary: {agent.lastTaskSummary}</p> : null}
               </div>
 
               <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -151,20 +168,7 @@ export default function AgentDetailPage() {
 
             <section className="card">
               <h2 className="mb-3 text-lg font-medium text-slate-100">Token Trend (Last 6 Samples)</h2>
-              <ul className="space-y-3">
-                {agent.trend.map((point) => {
-                  const width = `${Math.max((point.totalTokens / trendMax) * 100, 6)}%`;
-                  return (
-                    <li key={point.hour} className="grid grid-cols-[72px_1fr_90px] items-center gap-3">
-                      <span className="text-sm text-slate-300">{point.hour}</span>
-                      <div className="h-2 rounded-full bg-slate-800">
-                        <div className="h-full rounded-full bg-accent" style={{ width }} />
-                      </div>
-                      <span className="text-right text-sm text-slate-300">{numberFmt.format(point.totalTokens)}</span>
-                    </li>
-                  );
-                })}
-              </ul>
+              <TokenTrendLineChart data={agent.trend} />
             </section>
 
             <section className="card">
@@ -187,4 +191,3 @@ export default function AgentDetailPage() {
     </main>
   );
 }
-

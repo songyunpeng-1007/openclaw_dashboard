@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { filterAgents, type AgentFilters } from "@/data/adapter";
-import type { AgentStatus, DashboardData } from "@/data/types";
+import type { ActivitySource, AgentStatus, DashboardData } from "@/data/types";
+import { TokenTrendLineChart } from "@/components/token-trend-line-chart";
 
 const statusOptions: Array<{ label: string; value: AgentStatus | "all" }> = [
   { label: "All", value: "all" },
@@ -16,6 +17,12 @@ const statusStyle: Record<AgentStatus, string> = {
   online: "bg-success/20 text-success border-success/40",
   busy: "bg-warning/20 text-warning border-warning/40",
   offline: "bg-danger/20 text-danger border-danger/40"
+};
+
+const activitySourceStyle: Record<ActivitySource, string> = {
+  real: "border-success/40 bg-success/20 text-success",
+  inferred: "border-warning/40 bg-warning/20 text-warning",
+  fallback: "border-slate-500/40 bg-slate-600/20 text-slate-300"
 };
 
 const numberFmt = new Intl.NumberFormat("en-US");
@@ -78,14 +85,6 @@ export default function DashboardPage() {
 
     return filterAgents(dashboardData.agents, filters);
   }, [dashboardData, filters]);
-
-  const trendMax = useMemo(() => {
-    if (!dashboardData || dashboardData.globalTrend.length === 0) {
-      return 1;
-    }
-
-    return Math.max(...dashboardData.globalTrend.map((item) => item.totalTokens), 1);
-  }, [dashboardData]);
 
   return (
     <main className="dashboard-bg min-h-screen p-6 md:p-10">
@@ -196,7 +195,7 @@ export default function DashboardPage() {
                       <div>
                         <h3 className="text-base font-semibold text-white">{agent.name}</h3>
                         <p className="text-xs text-slate-400">
-                          {agent.id} · {agent.group}
+                          {agent.id} / {agent.group}
                         </p>
                       </div>
                       <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${statusStyle[agent.status]}`}>
@@ -207,6 +206,16 @@ export default function DashboardPage() {
                     <div className="mt-4 space-y-1 text-sm text-slate-300">
                       <p>Last Active: {agent.lastActiveLabel}</p>
                       <p>Today Tokens: {numberFmt.format(agent.tokensToday)}</p>
+                    </div>
+
+                    <div className="mt-3 rounded-lg border border-border bg-slate-950/40 p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-medium text-slate-300">Current Activity</p>
+                        <span className={`rounded-full border px-2 py-0.5 text-[10px] uppercase ${activitySourceStyle[agent.activitySource]}`}>
+                          {agent.activitySource}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-sm text-slate-100">{agent.currentActivity}</p>
                     </div>
 
                     <Link
@@ -228,20 +237,7 @@ export default function DashboardPage() {
 
             <section className="card">
               <h2 className="mb-3 text-lg font-medium text-slate-100">Token Trend (Last 6 Samples)</h2>
-              <ul className="space-y-3">
-                {dashboardData.globalTrend.map((point) => {
-                  const width = `${Math.max((point.totalTokens / trendMax) * 100, 6)}%`;
-                  return (
-                    <li key={point.hour} className="grid grid-cols-[72px_1fr_90px] items-center gap-3">
-                      <span className="text-sm text-slate-300">{point.hour}</span>
-                      <div className="h-2 rounded-full bg-slate-800">
-                        <div className="h-full rounded-full bg-accent" style={{ width }} />
-                      </div>
-                      <span className="text-right text-sm text-slate-300">{numberFmt.format(point.totalTokens)}</span>
-                    </li>
-                  );
-                })}
-              </ul>
+              <TokenTrendLineChart data={dashboardData.globalTrend} />
             </section>
           </>
         ) : null}
@@ -249,4 +245,3 @@ export default function DashboardPage() {
     </main>
   );
 }
-

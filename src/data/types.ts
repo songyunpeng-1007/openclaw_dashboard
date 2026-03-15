@@ -3,6 +3,7 @@
 export type EventSeverity = "info" | "warn" | "error";
 export type DataMode = "real" | "fallback-mock";
 export type DataSourceKind = "real" | "mock";
+export type ActivitySource = "real" | "inferred" | "fallback";
 
 export interface TrendPoint {
   hour: string;
@@ -27,6 +28,11 @@ export interface AgentRecord {
   tokensToday: number;
   trend: TrendPoint[];
   recentEvents: AgentEvent[];
+  currentActivity: string;
+  activitySource: ActivitySource;
+  lastMessageSnippet?: string;
+  lastAction?: string;
+  lastTaskSummary?: string;
 }
 
 export interface DashboardSummary {
@@ -50,4 +56,3 @@ export interface DashboardData {
   agents: AgentRecord[];
   groups: string[];
 }
-

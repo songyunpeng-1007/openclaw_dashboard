@@ -17,6 +17,11 @@ export interface RawSessionRecord {
   modelProvider: string;
   cliVersion: string;
   tokenSamples: RawTokenSample[];
+  lastUserMessageSnippet: string;
+  lastAssistantMessageSnippet: string;
+  lastToolCall: string;
+  lastTaskSummary: string;
+  lastReadableActivity: string;
 }
 
 export interface RawSessionSnapshot {
@@ -24,4 +29,3 @@ export interface RawSessionSnapshot {
   collectedAt: string;
   sessions: RawSessionRecord[];
 }
-

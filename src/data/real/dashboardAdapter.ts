@@ -1,8 +1,17 @@
 ﻿import type { RawSessionRecord, RawTokenSample } from "@/data/raw/types";
-import type { AgentEvent, AgentRecord, AgentStatus, DashboardData, TrendPoint } from "@/data/types";
+import type { ActivitySource, AgentEvent, AgentRecord, AgentStatus, DashboardData, TrendPoint } from "@/data/types";
 
 function sortGroups(groups: string[]) {
   return [...groups].sort((a, b) => a.localeCompare(b));
+}
+
+function normalizeSnippet(input: string, max = 220) {
+  const normalized = input.replace(/\s+/g, " ").trim();
+  if (!normalized) {
+    return "";
+  }
+
+  return normalized.length > max ? `${normalized.slice(0, max - 3)}...` : normalized;
 }
 
 function toHourLabel(isoTimestamp: string) {
@@ -94,9 +103,86 @@ function toEvents(session: RawSessionRecord): AgentEvent[] {
   }));
 }
 
+function toReadableToolAction(input: string) {
+  if (!input) {
+    return "";
+  }
+
+  return normalizeSnippet(`Tool call: ${input}`);
+}
+
+function resolveActivity(session: RawSessionRecord, recentEvents: AgentEvent[]) {
+  const readable = normalizeSnippet(session.lastReadableActivity);
+  const taskSummary = normalizeSnippet(session.lastTaskSummary);
+  const toolAction = toReadableToolAction(normalizeSnippet(session.lastToolCall));
+  const assistantMessage = normalizeSnippet(session.lastAssistantMessageSnippet);
+  const userMessage = normalizeSnippet(session.lastUserMessageSnippet);
+
+  if (readable) {
+    return {
+      currentActivity: readable,
+      activitySource: "real" as ActivitySource,
+      lastMessageSnippet: assistantMessage || userMessage || readable,
+      lastAction: toolAction,
+      lastTaskSummary: taskSummary
+    };
+  }
+
+  if (taskSummary) {
+    return {
+      currentActivity: normalizeSnippet(`Task summary: ${taskSummary}`),
+      activitySource: "real" as ActivitySource,
+      lastMessageSnippet: assistantMessage || userMessage,
+      lastAction: toolAction,
+      lastTaskSummary: taskSummary
+    };
+  }
+
+  if (toolAction) {
+    return {
+      currentActivity: toolAction,
+      activitySource: "real" as ActivitySource,
+      lastMessageSnippet: assistantMessage || userMessage,
+      lastAction: toolAction,
+      lastTaskSummary: taskSummary
+    };
+  }
+
+  if (assistantMessage || userMessage) {
+    const message = assistantMessage || userMessage;
+    return {
+      currentActivity: normalizeSnippet(`Recent message: ${message}`),
+      activitySource: "real" as ActivitySource,
+      lastMessageSnippet: message,
+      lastAction: toolAction,
+      lastTaskSummary: taskSummary
+    };
+  }
+
+  if (recentEvents.length > 0) {
+    return {
+      currentActivity: normalizeSnippet(`Recent event: ${recentEvents[0].message}`),
+      activitySource: "inferred" as ActivitySource,
+      lastMessageSnippet: "",
+      lastAction: recentEvents[0].message,
+      lastTaskSummary: taskSummary
+    };
+  }
+
+  return {
+    currentActivity: "unavailable",
+    activitySource: "fallback" as ActivitySource,
+    lastMessageSnippet: "",
+    lastAction: "",
+    lastTaskSummary: taskSummary
+  };
+}
+
 function toAgent(session: RawSessionRecord, now: Date): AgentRecord {
   const latestPoint = session.tokenSamples[session.tokenSamples.length - 1];
   const trend = toTrend(session.tokenSamples);
+  const recentEvents = toEvents(session);
+  const activity = resolveActivity(session, recentEvents);
 
   return {
     id: session.id,
@@ -108,7 +194,12 @@ function toAgent(session: RawSessionRecord, now: Date): AgentRecord {
     lastActiveLabel: formatRelativeLabel(session.lastUpdatedAt, now),
     tokensToday: latestPoint?.totalTokens ?? 0,
     trend,
-    recentEvents: toEvents(session)
+    recentEvents,
+    currentActivity: activity.currentActivity,
+    activitySource: activity.activitySource,
+    lastMessageSnippet: activity.lastMessageSnippet,
+    lastAction: activity.lastAction,
+    lastTaskSummary: activity.lastTaskSummary
   };
 }
 
@@ -162,4 +253,3 @@ export function adaptSessionsToDashboard(sessions: RawSessionRecord[], source: s
     groups
   };
 }
-

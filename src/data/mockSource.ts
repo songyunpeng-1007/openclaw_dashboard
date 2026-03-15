@@ -31,7 +31,12 @@ export const mockAgents: AgentRecord[] = [
       { id: "e-101", at: "14:04", severity: "info", message: "Generated work plan for campaign-17." },
       { id: "e-102", at: "13:48", severity: "warn", message: "Retry on dependency service timeout (1/3)." },
       { id: "e-103", at: "13:16", severity: "info", message: "Planner queue depth returned to normal." }
-    ]
+    ],
+    currentActivity: "Fallback activity: generating schedule plan for campaign-17.",
+    activitySource: "fallback",
+    lastMessageSnippet: "Generated work plan for campaign-17.",
+    lastAction: "planner queue normalized",
+    lastTaskSummary: "campaign-17 work plan prepared"
   },
   {
     id: "agent-2",
@@ -54,7 +59,12 @@ export const mockAgents: AgentRecord[] = [
       { id: "e-201", at: "14:09", severity: "info", message: "Ingested 132 pages from source-bucket." },
       { id: "e-202", at: "13:59", severity: "warn", message: "Rate limit warning from external API." },
       { id: "e-203", at: "13:40", severity: "info", message: "Parser switched to incremental mode." }
-    ]
+    ],
+    currentActivity: "Fallback activity: ingesting pages from source-bucket.",
+    activitySource: "fallback",
+    lastMessageSnippet: "Ingested 132 pages from source-bucket.",
+    lastAction: "parser incremental mode",
+    lastTaskSummary: "ingestion batch in progress"
   },
   {
     id: "agent-3",
@@ -77,7 +87,12 @@ export const mockAgents: AgentRecord[] = [
       { id: "e-301", at: "13:02", severity: "error", message: "Worker exited unexpectedly." },
       { id: "e-302", at: "12:57", severity: "warn", message: "Report render exceeded timeout threshold." },
       { id: "e-303", at: "12:10", severity: "info", message: "Completed daily KPI digest." }
-    ]
+    ],
+    currentActivity: "Fallback activity: unavailable.",
+    activitySource: "fallback",
+    lastMessageSnippet: "Worker exited unexpectedly.",
+    lastAction: "report worker stopped",
+    lastTaskSummary: "daily KPI digest completed before failure"
   },
   {
     id: "agent-4",
@@ -100,7 +115,11 @@ export const mockAgents: AgentRecord[] = [
       { id: "e-401", at: "14:00", severity: "info", message: "Sent alert digest to on-call channel." },
       { id: "e-402", at: "13:31", severity: "info", message: "Suppressed duplicate CPU alerts for 15m window." },
       { id: "e-403", at: "12:46", severity: "warn", message: "Webhook latency above SLO for 3 minutes." }
-    ]
+    ],
+    currentActivity: "Fallback activity: dispatching alert digest to on-call.",
+    activitySource: "fallback",
+    lastMessageSnippet: "Sent alert digest to on-call channel.",
+    lastAction: "duplicate alert suppression",
+    lastTaskSummary: "on-call digest delivered"
   }
 ];
-
